@@ -1,0 +1,144 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{french}
+\setmainfont{TeX Gyre Heros}
+\setmonofont{DejaVu Sans Mono}[Scale=0.85]
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.2cm,top=2.3cm,bottom=2.4cm]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs,array,tabularx}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{needspace}
+\usepackage{hyperref}
+
+\definecolor{bleu}{HTML}{1F4E79}
+\definecolor{bleuclair}{HTML}{EAF1F8}
+\definecolor{gris}{HTML}{555555}
+\hypersetup{colorlinks=true,linkcolor=bleu,urlcolor=bleu}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.25}
+\setlist{itemsep=2pt,topsep=3pt,leftmargin=*}
+
+\titleformat{\section}{\large\bfseries\color{bleu}}{}{0pt}{}[\vspace{-4pt}{\color{bleu}\rule{\linewidth}{0.6pt}}]
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titleformat{\subsection}{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\color{gris}TP — Plan d’expériences et métamodèles · Page \thepage}
+
+\newcommand{\piste}[1]{\begin{tcolorbox}[colback=bleuclair,colframe=bleuclair,boxrule=0pt,arc=2pt,left=6pt,right=6pt,top=3pt,bottom=3pt]\small\textbf{Piste de recherche}\quad #1\end{tcolorbox}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\sloppy
+\begin{document}
+
+{\small\color{gris}TRAVAUX PRATIQUES — MODULE M114}\\[2pt]
+{\LARGE\bfseries\color{bleu}Quand le calcul coûte cher}\\[3pt]
+{\large Plan d'expériences et métamodèles, sur un simulateur de trempe}\\[4pt]
+{\small Google Colab \quad·\quad Cours associé : \emph{Quand le calcul coûte cher}}
+
+\section*{Objectif}
+Un simulateur numérique ne coûte que quelques dixièmes de seconde par calcul, mais une étude de Monte-Carlo en demande des dizaines de milliers. Vous allez choisir les \textbf{40 calculs} à faire par un \textbf{plan d'expériences}, ajuster deux \textbf{métamodèles} (un polynôme et un krigeage) qui imitent le simulateur, \textbf{mesurer leur erreur} sur des points qu'ils n'ont jamais vus, puis \textbf{utiliser} le meilleur pour propager la dispersion d'une production et estimer son taux de rebut. Le notebook constitue votre rapport : chaque résultat important doit être interprété.
+
+\section*{Le cas étudié}
+Un rond en acier, chauffé à la température d'austénitisation, est plongé dans un bain de trempe. Pour obtenir une pièce dure, son \textbf{cœur} doit refroidir vite : on mesure le temps $t_{8/5}$ qu'il met pour passer de 800 à 500~°C. Plus il est court, plus le cœur est dur. Le simulateur résout l'équation de la chaleur sur le rayon de la pièce (volumes finis, schéma explicite) et donne la \textbf{dureté à cœur} (de 250 à 650~HV environ) en fonction de quatre entrées :
+\begin{center}
+\begin{tabular}{@{}llc@{}}
+\toprule
+Entrée & Signification & Domaine \\
+\midrule
+$D$ & diamètre de la pièce & 10 à 50 mm \\
+$h$ & coefficient d'échange du bain (agitation, type de bain) & 1\,000 à 8\,000 W/(m$^2$·K) \\
+$T_{aus}$ & température d'austénitisation (départ) & 830 à 900 °C \\
+$T_{bain}$ & température du bain & 20 à 80 °C \\
+\bottomrule
+\end{tabular}
+\end{center}
+À la surface, l'échange tient compte de la \textbf{caléfaction} : tant que la surface dépasse 550~°C, une couche de vapeur l'isole du bain et l'échange est faible.
+
+\section*{Travailler sur Google Colab}
+\begin{enumerate}
+  \item Ouvrez le notebook \code{TP\_Metamodeles\_Etudiants.ipynb} dans Google Colab, puis faites \emph{Fichier > Enregistrer une copie dans Drive} : vous travaillez sur votre copie.
+  \item Exécutez d'abord la cellule \emph{Mise en place} : elle écrit le simulateur et les 300 points de test dans le dossier de travail. Aucun fichier n'est à télécharger.
+  \item Exécutez ensuite les cellules dans l'ordre. Si la session redémarre, relancez tout avec \emph{Exécution > Tout exécuter}.
+\end{enumerate}
+Les lignes à compléter contiennent \code{...} et sont suivies d'un commentaire \code{\# Indication :}. Deux ou trois lignes sont à compléter par exercice.
+
+\needspace{9\baselineskip}
+\section*{Exercice 1 \quad Le simulateur et le plan d'expériences}
+
+\subsection*{1.1 \quad Combien coûte un calcul ?}
+Lancez le simulateur au centre du domaine et tracez le refroidissement de la surface et du cœur. Refaites le calcul avec 40, 80, 150 et 300 mailles : comment évoluent la dureté, le nombre de pas de temps et la durée ? Quel maillage retenir ? Combien de temps prendrait un Monte-Carlo de 10\,000 tirages ?
+
+\subsection*{1.2 \quad Choisir les points à calculer}
+Dans le cube unité $[0,1]^4$, comparez trois plans de 40 points : un tirage au hasard, un hypercube latin, et l'hypercube latin \emph{maximin} (le meilleur de 200 hypercubes latins au sens de la plus petite distance entre deux points). Comparez leurs plus petites distances et leurs bandes vides, et choisissez un plan.
+
+\subsection*{1.3 \quad Lancer les 40 calculs}
+Lancez le simulateur sur les 40 points du plan, mesurez la durée totale et tracez l'histogramme des duretés.
+
+\piste{\code{sim.simule(*x)}, \code{pdist(Z).min()}, \code{np.array([... for x in X])}.}
+
+\section*{Exercice 2 \quad Polynôme et krigeage : ajuster, valider, utiliser}
+
+\subsection*{2.1 \quad Le polynôme de degré 2}
+Ajustez un polynôme complet de degré 2 par moindres carrés, dans le cube unité. Combien a-t-il de coefficients ? Que vaut son erreur sur les 40 points d'ajustement, et que vaut-elle vraiment ?
+
+\subsection*{2.2 \quad Le krigeage}
+Ajustez un krigeage à corrélation gaussienne avec une portée par entrée. Relevez les portées : que disent-elles du rôle de chaque entrée ?
+
+\subsection*{2.3 \quad Mesurer l'erreur}
+Estimez l'erreur des deux métamodèles par validation croisée « un contre tous » sur les 40 points, puis sur les 300 points de test calculés à l'avance. Donnez le RMSE et le $Q^2$, tracez les graphes de parité, et choisissez un métamodèle.
+
+\subsection*{2.4 \quad Le krigeage sait-il où il ne sait pas ?}
+Quelle proportion des points de test a une erreur inférieure à deux fois l'écart-type annoncé par le krigeage ? Tracez une coupe selon $D$ (autres entrées au centre) avec quelques calculs du simulateur pour référence. Où le krigeage se trompe-t-il le plus ?
+
+\needspace{16\baselineskip}
+\subsection*{2.5 \quad Utiliser le métamodèle : le taux de rebut d'une production}
+L'atelier trempe en série des ronds de 30~mm. En production, les entrées sont dispersées autour de leur valeur nominale :
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Entrée & Loi en production & Origine de la dispersion \\
+\midrule
+$D$ & normale, moyenne 30 mm, écart-type 0,3 mm & tolérance de la barre \\
+$h$ & normale, moyenne 4\,500 W/(m$^2$·K), écart-type 600 & agitation irrégulière \\
+$T_{aus}$ & normale, moyenne 865 °C, écart-type 5 °C & régulation du four \\
+$T_{bain}$ & normale, moyenne 50 °C, écart-type 8 °C & réchauffement du bain \\
+\bottomrule
+\end{tabular}
+\end{center}
+Le client exige une dureté à cœur d'au moins \textbf{420~HV}. (a) Propagez cette dispersion avec le krigeage sur 100\,000 tirages : distribution de la dureté et taux de rebut. Combien de temps cela prend-il ? (b) Contrôlez le résultat avec 200 calculs du simulateur. (c) Laquelle de ces trois actions recommandez-vous : refroidir le bain à 40~°C, réguler sa température à $\pm$\,4~°C, ou diviser par deux l'écart-type de $h$ ?
+
+\piste{\code{make\_pipeline}, \code{PolynomialFeatures}, \code{GaussianProcessRegressor}, \code{predict(..., return\_std=True)}, \code{clone}, \code{np.mean} sur un tableau de booléens.}
+
+\needspace{9\baselineskip}
+\section*{Synthèse}
+En cinq à huit lignes : le coût du simulateur et la raison d'utiliser un métamodèle ; le plan retenu et pourquoi ; le métamodèle retenu et son erreur mesurée ; ses limites, et ce qu'il faut vérifier avant de s'en servir ; ce qu'il a permis de décider (taux de rebut et action recommandée).
+
+\needspace{9\baselineskip}
+\section*{Rendu attendu}
+\begin{itemize}
+  \item \code{TP\_Metamodeles\_Nom\_Prenom.ipynb} : notebook exécuté de bout en bout (\emph{Exécution > Redémarrer la session et tout exécuter}), avec figures, interprétations et synthèse. Dans Colab : \emph{Fichier > Télécharger > Télécharger le fichier .ipynb}.
+\end{itemize}
+
+\section*{Vérification avant le dépôt}
+\begin{itemize}[label=$\square$]
+  \item Le maillage retenu est justifié par la convergence de la dureté et par la durée du calcul.
+  \item Le choix du plan est justifié par des chiffres (plus petite distance, bandes vides).
+  \item L'erreur des métamodèles est mesurée sur des points qui n'ont pas servi à l'ajustement.
+  \item La validation croisée et les points de test sont comparés.
+  \item Les limites du krigeage (bord du domaine, écart-type annoncé) sont identifiées.
+  \item Le taux de rebut est donné avec son incertitude et contrôlé par le simulateur ; l'action recommandée est justifiée par des chiffres.
+  \item Chaque figure possède un titre, des axes lisibles et une légende.
+\end{itemize}
+
+\end{document}
