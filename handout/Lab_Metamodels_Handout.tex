@@ -120,4 +120,34 @@ The customer requires a core hardness of at least \textbf{420~HV}. (a) Propagate
 
 \tools{\code{make\_pipeline}, \code{PolynomialFeatures}, \code{GaussianProcessRegressor}, \code{predict(..., return\_std=True)}, \code{clone}, \code{np.mean} on an array of booleans.}
 
+\needspace{14\baselineskip}
+\section*{Appendix \quad The model behind the simulator}
+\textbf{Heat equation in the bar} (radial conduction, $0 < r < R$, with $R = D/2$):
+\[
+\rho\,c_p\,\frac{\partial T}{\partial t} = \frac{1}{r}\,\frac{\partial}{\partial r}\!\left(\lambda\, r\,\frac{\partial T}{\partial r}\right),
+\qquad \lambda = 30~\text{W/(m·K)},\ \rho = 7850~\text{kg/m}^3,\ c_p = 600~\text{J/(kg·K)}.
+\]
+\textbf{Initial and boundary conditions:}
+\begin{itemize}
+  \item initial state: $T(r,0) = T_{aus}$;
+  \item centre (symmetry): $\partial T/\partial r\,(0,t) = 0$;
+  \item surface (exchange with the bath): $-\lambda\,\partial T/\partial r\,(R,t) = h_s\,(T_s - T_{bath})$, with
+\end{itemize}
+\[
+h_s = \begin{cases} h_{vap} = (950 - 8\,T_{bath})\left(\dfrac{h}{4500}\right)^{0.25} & \text{if } T_s > 550~°\text{C (film boiling)},\\[2mm] h & \text{otherwise.} \end{cases}
+\]
+\textbf{Discretisation:} finite volumes on $N$ rings of thickness $\Delta r = R/N$, explicit scheme in time,
+\[
+T_i^{n+1} = T_i^n + \frac{\Delta t}{V_i}\left(F_{i+1/2} - F_{i-1/2}\right),\qquad
+F_{i+1/2} = \alpha\, r_{i+1/2}\,\frac{T_{i+1}-T_i}{\Delta r},\qquad
+V_i = \tfrac12\left(r_{i+1/2}^2 - r_{i-1/2}^2\right),
+\]
+with $\alpha = \lambda/(\rho c_p)$. The scheme is only stable if $\Delta t < 0.5\,\Delta r^2/\alpha$; the simulator takes $\Delta t = 0.45\,\Delta r^2/\alpha$.
+
+\textbf{Output:} $t_{8/5} = t_{500} - t_{800}$, the time the core takes to cool from 800 to 500~°C, converted into a hardness by a simplified hardenability law:
+\[
+HV = 250 + \frac{400}{1 + \left(t_{8/5}/25.5\right)^{2.5}}.
+\]
+\emph{Simplifications:} the surface temperature $T_s$ is that of the outermost ring; the film-boiling law and the hardness law are teaching models giving realistic orders of magnitude, not a fit to a particular steel grade.
+
 \end{document}
