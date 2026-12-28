@@ -1,0 +1,123 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{english}
+\setmainfont{TeX Gyre Heros}
+\setmonofont{DejaVu Sans Mono}[Scale=0.85]
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.2cm,top=2.3cm,bottom=2.4cm]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs,array,tabularx}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{needspace}
+\usepackage{hyperref}
+
+\definecolor{bleu}{HTML}{1F4E79}
+\definecolor{bleuclair}{HTML}{EAF1F8}
+\definecolor{gris}{HTML}{555555}
+\hypersetup{colorlinks=true,linkcolor=bleu,urlcolor=bleu}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.25}
+\setlist{itemsep=2pt,topsep=3pt,leftmargin=*}
+
+\titleformat{\section}{\large\bfseries\color{bleu}}{}{0pt}{}[\vspace{-4pt}{\color{bleu}\rule{\linewidth}{0.6pt}}]
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titleformat{\subsection}{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\color{gris}Lab — Design of experiments and metamodels · Page \thepage}
+
+\newcommand{\tools}[1]{\begin{tcolorbox}[colback=bleuclair,colframe=bleuclair,boxrule=0pt,arc=2pt,left=6pt,right=6pt,top=3pt,bottom=3pt]\small\textbf{Useful functions}\quad #1\end{tcolorbox}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\sloppy
+\begin{document}
+
+{\small\color{gris}LAB SESSION — MODULE M114}\\[2pt]
+{\LARGE\bfseries\color{bleu}When computing is expensive}\\[3pt]
+{\large Design of experiments and metamodels, on a quenching simulator}\\[4pt]
+{\small Google Colab \quad·\quad Related lecture: \emph{When computing is expensive}}
+
+\section*{Objective}
+A numerical simulator costs only a few tenths of a second per run, but a Monte Carlo study needs tens of thousands of runs. You will choose the \textbf{40 runs} to perform with a \textbf{design of experiments}, fit two \textbf{metamodels} (a polynomial and a kriging model) that imitate the simulator, \textbf{measure their error} on points they have never seen, then \textbf{use} the better one to propagate the scatter of a production line and estimate its scrap rate.
+
+\section*{The case study}
+A steel bar, heated to the austenitising temperature, is plunged into a quenching bath. To obtain a hard part, its \textbf{core} must cool fast: we measure the time $t_{8/5}$ it takes to cool from 800 to 500~°C. The shorter it is, the harder the core. The simulator solves the heat equation along the radius of the bar (finite volumes, explicit scheme) and returns the \textbf{core hardness} (about 250 to 650~HV) as a function of four inputs:
+\begin{center}
+\begin{tabular}{@{}llc@{}}
+\toprule
+Input & Meaning & Domain \\
+\midrule
+$D$ & diameter of the bar & 10 to 50 mm \\
+$h$ & heat transfer coefficient of the bath (agitation, type of bath) & 1,000 to 8,000 W/(m$^2$·K) \\
+$T_{aus}$ & austenitising temperature (start) & 830 to 900 °C \\
+$T_{bath}$ & bath temperature & 20 to 80 °C \\
+\bottomrule
+\end{tabular}
+\end{center}
+At the surface, the exchange accounts for \textbf{film boiling}: as long as the surface is above 550~°C, a vapour blanket insulates it from the bath and the exchange is weak.
+
+\section*{Working on Google Colab}
+\begin{enumerate}
+  \item Open the notebook \code{Lab\_Metamodels\_Students.ipynb} in Google Colab, then use \emph{File > Save a copy in Drive}: you work on your own copy.
+  \item First run the \emph{Setup} cell: it writes the simulator and the 300 test points in the working folder. No file needs to be downloaded.
+  \item Then run the cells in order. If the session restarts, rerun everything with \emph{Runtime > Run all}.
+\end{enumerate}
+Lines to complete contain \code{...} and are followed by a \code{\# Hint:} comment. Each exercise has two or three lines to complete.
+
+\needspace{9\baselineskip}
+\section*{Exercise 1 \quad The simulator and the design of experiments}
+
+\subsection*{1.1 \quad How much does a run cost?}
+Run the simulator at the centre of the domain and plot how the surface and the core cool down. Repeat the run with 40, 80, 150 and 300 cells: how do the hardness, the number of time steps and the runtime change? Which mesh should be kept? How long would a Monte Carlo study of 10,000 draws take?
+
+\subsection*{1.2 \quad Choosing the points to compute}
+In the unit cube $[0,1]^4$, compare three designs of 40 points: a random sample, a Latin hypercube, and the \emph{maximin} Latin hypercube (the best of 200 Latin hypercubes in terms of the smallest distance between two points). Compare their smallest distances and their empty bins, and choose a design.
+
+\subsection*{1.3 \quad Running the 40 simulations}
+Run the simulator on the 40 points of the design, measure the total runtime and plot the histogram of the hardness values.
+
+\tools{\code{sim.simulate(D, h, T\_aus, T\_bath)}, \code{pdist(Z).min()}, a \code{for} loop with \code{append}.}
+
+\section*{Exercise 2 \quad Polynomial and kriging: fit, validate, use}
+
+\subsection*{2.1 \quad The quadratic polynomial}
+Fit a full quadratic polynomial by least squares, in the unit cube. How many coefficients does it have? What is its error on the 40 fitting points, and what is that error really worth?
+
+\subsection*{2.2 \quad Kriging}
+Fit a kriging model with a Gaussian correlation and one length-scale per input. Write down the length-scales: what do they say about the role of each input?
+
+\subsection*{2.3 \quad Measuring the error}
+Estimate the error of both metamodels by leave-one-out cross-validation on the 40 points, then on the 300 test points computed in advance. Give the RMSE and $Q^2$, draw the parity plots, and choose a metamodel.
+
+\subsection*{2.4 \quad Does kriging know where it does not know?}
+What proportion of the test points has an error smaller than twice the standard deviation announced by kriging? Plot a cross-section along $D$ (other inputs at the centre) with a few simulator runs as a reference. Where is kriging most wrong?
+
+\needspace{16\baselineskip}
+\subsection*{2.5 \quad Using the metamodel: the scrap rate of a production line}
+The workshop quenches 30~mm bars in series. In production, the inputs are scattered around their nominal value:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Input & Distribution in production & Source of the scatter \\
+\midrule
+$D$ & normal, mean 30 mm, standard deviation 0.3 mm & bar tolerance \\
+$h$ & normal, mean 4,500 W/(m$^2$·K), standard deviation 600 & irregular agitation \\
+$T_{aus}$ & normal, mean 865 °C, standard deviation 5 °C & furnace control \\
+$T_{bath}$ & normal, mean 50 °C, standard deviation 8 °C & bath warming up \\
+\bottomrule
+\end{tabular}
+\end{center}
+The customer requires a core hardness of at least \textbf{420~HV}. (a) Propagate this scatter with kriging over 100,000 draws: distribution of the hardness and scrap rate. How long does it take? (b) Check the result with 200 simulator runs. (c) Which of these three actions do you recommend: cooling the bath to 40~°C, controlling its temperature to $\pm$\,4~°C, or halving the standard deviation of $h$?
+
+\tools{\code{make\_pipeline}, \code{PolynomialFeatures}, \code{GaussianProcessRegressor}, \code{predict(..., return\_std=True)}, \code{clone}, \code{np.mean} on an array of booleans.}
+
+\end{document}
